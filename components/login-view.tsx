@@ -20,8 +20,8 @@ export function LoginView() {
   const router = useRouter()
   const [role, setRole] = useState<LoginRole>('student')
   const [mode, setMode] = useState<LoginMode>('password')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [email, setEmail] = useState(demoAccounts.find(account => account.role === 'student')?.email ?? '')
+  const [password, setPassword] = useState(demoAccounts.find(account => account.role === 'student')?.password ?? '')
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
   const [pending, setPending] = useState(false)
@@ -29,9 +29,10 @@ export function LoginView() {
   const [error, setError] = useState('')
 
   const chooseRole = (nextRole: LoginRole) => {
+    const account = demoAccounts.find(item => item.role === nextRole)
     setRole(nextRole)
-    setEmail('')
-    setPassword('')
+    setEmail(account?.email ?? '')
+    setPassword(account?.password ?? '')
     setCode('')
     setSent(false)
     setError('')
@@ -104,21 +105,21 @@ export function LoginView() {
       <span className="login-icon" aria-hidden="true"><span>RB</span></span>
       <div className="eyebrow">WELCOME TO ROOMBOND</div>
       <h1 id="login-welcome-title">Campus rooms,<br/><span>on your schedule.</span></h1>
-      <p>Presidency University, Gulshan-এর নিরাপদ room booking-এ সাইন ইন করুন।</p>
-      <div className="login-benefit"><span><Check/></span><span><b>Secure bookings</b><small>সরাসরি Supabase Auth দিয়ে সুরক্ষিত</small></span></div>
-      <div className="login-benefit"><span><ShieldCheck/></span><span><b>আপনার Trust Score</b><small>Build reliability with every session</small></span></div>
+      <p>Sign in to book rooms securely at Presidency University, Gulshan.</p>
+      <div className="login-benefit"><span><Check/></span><span><b>Secure bookings</b><small>Protected by Supabase Auth</small></span></div>
+      <div className="login-benefit"><span><ShieldCheck/></span><span><b>Your Trust Score</b><small>Build reliability with every session</small></span></div>
     </section>
 
     <section className="login-card" aria-labelledby="login-form-title">
       <span className="eyebrow">STUDENT & ADMIN ACCESS</span>
-      <h2 id="login-form-title">RoomBond-এ প্রবেশ করুন</h2>
-      <p className="login-card-sub">আপনার ভূমিকা বেছে নিয়ে password বা one-time code দিয়ে sign in করুন।</p>
-      {user ? <div className="already-signed"><Check/>{profile?.full_name || user.email} হিসেবে আপনি ইতিমধ্যে sign in করেছেন।<Link href={profile?.role === 'admin' ? '/admin' : '/'} className="text-link">অ্যাপ খুলুন <ArrowRight size={14}/></Link></div> : <>
-        <div className="login-role-tabs" role="group" aria-label="লগইনের ধরন">
+      <h2 id="login-form-title">Sign in to RoomBond</h2>
+      <p className="login-card-sub">Choose your role and sign in with a password or one-time code.</p>
+      {user ? <div className="already-signed"><Check/>You’re already signed in as {profile?.full_name || user.email}. <Link href={profile?.role === 'admin' ? '/admin' : '/'} className="text-link">Open app <ArrowRight size={14}/></Link></div> : <>
+        <div className="login-role-tabs" role="group" aria-label="Choose a login role">
           <button type="button" aria-pressed={role === 'student'} className={role === 'student' ? 'login-role-tab active' : 'login-role-tab'} onClick={() => chooseRole('student')}>Student Login</button>
           <button type="button" aria-pressed={role === 'admin'} className={role === 'admin' ? 'login-role-tab active' : 'login-role-tab'} onClick={() => chooseRole('admin')}>Admin Login</button>
         </div>
-        <div className="login-methods" aria-label="সাইন-ইন পদ্ধতি">
+        <div className="login-methods" aria-label="Sign-in method">
           <button type="button" className={mode === 'password' ? 'login-method active' : 'login-method'} onClick={() => { setMode('password'); setSent(false); setError('') }}><LockKeyhole size={15}/> Password</button>
           <button type="button" className={mode === 'otp' ? 'login-method active' : 'login-method'} onClick={() => { setMode('otp'); setSent(false); setError('') }}><Mail size={15}/> Email OTP</button>
         </div>
@@ -139,7 +140,7 @@ export function LoginView() {
             <button type="button" className="demo-use-button" onClick={() => useDemoAccount(account)} aria-label={`${account.label} demo account Use account`}>Use account</button>
           </div>)}
         </div>
-        <div className="demo-footnote">ডেমো লগইন কেবল এই পরীক্ষামূলক পরিবেশের জন্য। নিজের অ্যাকাউন্টে ইমেইল OTP Use account।</div>
+        <div className="demo-footnote">Demo accounts are for this test environment only. Use email OTP to sign in to your own account.</div>
       </div>
       <p className="login-legal">By signing in, you agree to the university room booking policy.<br/><Link href="/">← Back to Home</Link></p>
     </section>
