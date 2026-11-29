@@ -45,7 +45,7 @@ export function LoginView() {
     setPassword(account.password)
     setSent(false)
     setError('')
-    setMessage('ডেমো অ্যাকাউন্টের তথ্য লগইন ফর্মে বসানো হয়েছে।')
+    setMessage('Demo account details have been filled in.')
   }
 
   const continueToWorkspace = async (userId: string) => {
@@ -65,10 +65,10 @@ export function LoginView() {
       if (authError) {
         const lowerMessage = authError.message.toLowerCase()
         setError(lowerMessage.includes('invalid login credentials')
-          ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।'
+          ? 'Email or password is incorrect.'
           : lowerMessage.includes('email not confirmed')
-            ? 'আপনার ইমেইল নিশ্চিত করুন, অথবা ইমেইল OTP ব্যবহার করুন।'
-            : 'লগইন সম্পন্ন হয়নি। একটু পরে আবার চেষ্টা করুন।')
+            ? 'Confirm your email or use an email verification code.'
+            : 'Sign-in failed. Please try again shortly.')
       } else if (authData.user) {
         await continueToWorkspace(authData.user.id)
       }
@@ -82,15 +82,15 @@ export function LoginView() {
         },
       })
       if (authError) {
-        setError('ইমেইলে কোড পাঠানো যায়নি। ইমেইলটি যাচাই করে আবার চেষ্টা করুন।')
+        setError('Could not send the code. Check the email address and try again.')
       } else {
         setSent(true)
-        setMessage('আপনার ইমেইলে ৬ সংখ্যার verification code পাঠানো হয়েছে।')
+        setMessage('A 6-digit verification code has been sent to your email.')
       }
     } else {
       const { data: authData, error: authError } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
       if (authError) {
-        setError('কোডটি মেলেনি বা মেয়াদ শেষ। আবার পাঠিয়ে চেষ্টা করুন।')
+        setError('The code is incorrect or has expired. Request a new code and try again.')
       } else if (authData.user) {
         await continueToWorkspace(authData.user.id)
       }
@@ -101,12 +101,12 @@ export function LoginView() {
 
   return <div className="login-page">
     <section className="login-intro" aria-labelledby="login-welcome-title">
-      <span className="login-icon" aria-hidden="true"><span>রু</span></span>
+      <span className="login-icon" aria-hidden="true"><span>RB</span></span>
       <div className="eyebrow">WELCOME TO ROOMBOND</div>
-      <h1 id="login-welcome-title">ক্যাম্পাসের রুম,<br/><span>আপনার সময়ে।</span></h1>
+      <h1 id="login-welcome-title">Campus rooms,<br/><span>on your schedule.</span></h1>
       <p>Presidency University, Gulshan-এর নিরাপদ room booking-এ সাইন ইন করুন।</p>
-      <div className="login-benefit"><span><Check/></span><span><b>নিরাপদ বুকিং</b><small>সরাসরি Supabase Auth দিয়ে সুরক্ষিত</small></span></div>
-      <div className="login-benefit"><span><ShieldCheck/></span><span><b>আপনার Trust Score</b><small>প্রতিটি সেশনে থাকুন নির্ভরযোগ্য</small></span></div>
+      <div className="login-benefit"><span><Check/></span><span><b>Secure bookings</b><small>সরাসরি Supabase Auth দিয়ে সুরক্ষিত</small></span></div>
+      <div className="login-benefit"><span><ShieldCheck/></span><span><b>আপনার Trust Score</b><small>Build reliability with every session</small></span></div>
     </section>
 
     <section className="login-card" aria-labelledby="login-form-title">
@@ -123,25 +123,25 @@ export function LoginView() {
           <button type="button" className={mode === 'otp' ? 'login-method active' : 'login-method'} onClick={() => { setMode('otp'); setSent(false); setError('') }}><Mail size={15}/> Email OTP</button>
         </div>
         <form onSubmit={submit} className="login-form">
-          <label>বিশ্ববিদ্যালয়ের ইমেইল<input type="email" autoComplete="email" placeholder="আপনার ইমেইল লিখুন" value={email} onChange={event => setEmail(event.target.value)} required/></label>
-          {mode === 'password' ? <label>Password<input type="password" autoComplete="current-password" placeholder="আপনার password লিখুন" value={password} onChange={event => setPassword(event.target.value)} required/></label> : sent ? <label>ইমেইলে পাঠানো ৬ সংখ্যার কোড<input inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="123456" value={code} onChange={event => setCode(event.target.value)} required/></label> : null}
+          <label>University email<input type="email" autoComplete="email" placeholder="Enter your email" value={email} onChange={event => setEmail(event.target.value)} required/></label>
+          {mode === 'password' ? <label>Password<input type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} required/></label> : sent ? <label>6-digit code sent to your email<input inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="123456" value={code} onChange={event => setCode(event.target.value)} required/></label> : null}
           {error && <p className="form-error" role="alert">{error}</p>}
           {message && <p className="form-success" role="status">{message}</p>}
-          <button className="primary-button login-submit" type="submit" disabled={pending}>{pending ? 'অপেক্ষা করুন…' : mode === 'otp' && !sent ? 'ইমেইলে কোড পাঠান' : mode === 'otp' ? 'কোড যাচাই করুন' : 'নিরাপদে লগইন করুন'} <ArrowRight size={15}/></button>
-          {mode === 'otp' && sent && <button type="button" className="resend-link" onClick={() => { setSent(false); setCode(''); setError('') }}>আবার কোড পাঠান</button>}
+          <button className="primary-button login-submit" type="submit" disabled={pending}>{pending ? 'Please wait…' : mode === 'otp' && !sent ? 'Send code by email' : mode === 'otp' ? 'Verify code' : 'Sign in securely'} <ArrowRight size={15}/></button>
+          {mode === 'otp' && sent && <button type="button" className="resend-link" onClick={() => { setSent(false); setCode(''); setError('') }}>Resend code</button>}
         </form>
       </>}
       <div className="demo-box">
-        <div className="demo-box-head"><span className="demo-spark">03</span><span><b>Demo accounts</b><small>ডেমো অ্যাকাউন্ট বেছে নিয়ে দ্রুত পরীক্ষা করুন</small></span></div>
+        <div className="demo-box-head"><span className="demo-spark">03</span><span><b>Demo accounts</b><small>Choose a demo account to get started quickly</small></span></div>
         <div className="demo-account-list">
           {demoAccounts.map(account => <div className="demo-account" key={account.email}>
             <span>{account.label}</span><code>{account.email}</code><code>{account.password}</code>
-            <button type="button" className="demo-use-button" onClick={() => useDemoAccount(account)} aria-label={`${account.label} demo account ব্যবহার করুন`}>Use account</button>
+            <button type="button" className="demo-use-button" onClick={() => useDemoAccount(account)} aria-label={`${account.label} demo account Use account`}>Use account</button>
           </div>)}
         </div>
-        <div className="demo-footnote">ডেমো লগইন কেবল এই পরীক্ষামূলক পরিবেশের জন্য। নিজের অ্যাকাউন্টে ইমেইল OTP ব্যবহার করুন।</div>
+        <div className="demo-footnote">ডেমো লগইন কেবল এই পরীক্ষামূলক পরিবেশের জন্য। নিজের অ্যাকাউন্টে ইমেইল OTP Use account।</div>
       </div>
-      <p className="login-legal">সাইন ইন করে আপনি বিশ্ববিদ্যালয়ের room booking নীতিতে সম্মত হচ্ছেন।<br/><Link href="/">← হোমপেজে ফিরে যান</Link></p>
+      <p className="login-legal">By signing in, you agree to the university room booking policy.<br/><Link href="/">← Back to Home</Link></p>
     </section>
   </div>
 }

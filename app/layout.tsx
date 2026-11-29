@@ -6,7 +6,7 @@ import { RoomBondShell } from '@/components/room-bond-shell'
 
 export const metadata: Metadata = {
   title: 'RoomBond — Presidency University Room Booking',
-  description: 'Presidency University, Gulshan campus-এর রুম খুঁজুন, বুক করুন এবং নির্ভরযোগ্যভাবে ব্যবহার করুন।',
+  description: 'Find and book rooms at the Presidency University Gulshan campus with confidence.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -38,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="bn">
+    <html lang="en">
       <body className="antialiased">
         <RoomBondProvider><RoomBondShell>{children}</RoomBondShell></RoomBondProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
