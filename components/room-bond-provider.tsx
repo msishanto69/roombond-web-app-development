@@ -33,10 +33,16 @@ export function RoomBondProvider({ children }: { children: React.ReactNode }) {
       if (active) setLoading(false)
     })
     const { data: auth } = supabase.auth.onAuthStateChange((_event, session) => {
+      setLoading(true)
       setUser(session?.user ?? null)
-      if (!session?.user) setProfile(null)
-      else queueMicrotask(() => { void refreshProfile() })
-      setLoading(false)
+      if (!session?.user) {
+        setProfile(null)
+        setLoading(false)
+      } else {
+        queueMicrotask(() => {
+          void refreshProfile().finally(() => setLoading(false))
+        })
+      }
     })
     return () => { active = false; auth.subscription.unsubscribe() }
   }, [supabase])
