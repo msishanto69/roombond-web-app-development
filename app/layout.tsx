@@ -7,24 +7,7 @@ import { RoomBondShell } from '@/components/room-bond-shell'
 export const metadata: Metadata = {
   title: 'RoomBond — Presidency University Room Booking',
   description: 'Find and book rooms at the Presidency University Gulshan campus with confidence.',
-  generator: 'v0.app',
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
-  },
+  icons: { icon: '/icon.svg' },
 }
 
 export const viewport: Viewport = {

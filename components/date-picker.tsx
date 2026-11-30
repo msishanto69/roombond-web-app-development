@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { formatDhakaDate, getDhakaDate } from '@/lib/dhaka-time'
 
 type DatePickerProps = {
   id: string
@@ -12,32 +13,27 @@ type DatePickerProps = {
 
 const parseDate = (value: string) => {
   const [year, month, day] = value.split('-').map(Number)
-  return new Date(year, month - 1, day, 12)
+  return new Date(Date.UTC(year, month - 1, day, 6))
 }
 
-const toDateValue = (date: Date) => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
+const toDateValue = (date: Date) => getDhakaDate(date)
 
 export function DatePicker({ id, value, min, onChange }: DatePickerProps) {
   const [open, setOpen] = useState(false)
   const [openAbove, setOpenAbove] = useState(false)
   const [visibleMonth, setVisibleMonth] = useState(() => parseDate(value))
   const minDate = parseDate(min)
-  const year = visibleMonth.getFullYear()
-  const month = visibleMonth.getMonth()
-  const firstDay = new Date(year, month, 1, 12)
-  const monthStartOffset = (firstDay.getDay() + 6) % 7
+  const year = visibleMonth.getUTCFullYear()
+  const month = visibleMonth.getUTCMonth()
+  const firstDay = new Date(Date.UTC(year, month, 1, 6))
+  const monthStartOffset = (firstDay.getUTCDay() + 6) % 7
   const days = Array.from({ length: 42 }, (_, index) => {
-    const date = new Date(year, month, index - monthStartOffset + 1, 12)
-    return { date, value: toDateValue(date), inMonth: date.getMonth() === month }
+    const date = new Date(Date.UTC(year, month, index - monthStartOffset + 1, 6))
+    return { date, value: toDateValue(date), inMonth: date.getUTCMonth() === month }
   })
 
   const shiftMonth = (amount: number) => {
-    setVisibleMonth(new Date(year, month + amount, 1, 12))
+    setVisibleMonth(new Date(Date.UTC(year, month + amount, 1, 6)))
   }
 
   return (
@@ -82,11 +78,11 @@ export function DatePicker({ id, value, min, onChange }: DatePickerProps) {
               type="button"
               aria-label="Previous month"
               onClick={() => shiftMonth(-1)}
-              disabled={toDateValue(new Date(year, month, 0, 12)) < min}
+              disabled={toDateValue(new Date(Date.UTC(year, month, 0, 6))) < min}
             >
               <ChevronLeft size={16} />
             </button>
-            <strong>{visibleMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</strong>
+            <strong>{formatDhakaDate(visibleMonth, { month: 'long', year: 'numeric' })}</strong>
             <button type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>
               <ChevronRight size={16} />
             </button>
@@ -103,7 +99,7 @@ export function DatePicker({ id, value, min, onChange }: DatePickerProps) {
                 <button
                   type="button"
                   key={dayValue}
-                  aria-label={date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                  aria-label={formatDhakaDate(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                   aria-pressed={dayValue === value}
                   className={`date-calendar-day${inMonth ? '' : ' outside-month'}${dayValue === value ? ' selected' : ''}`}
                   disabled={disabled}
@@ -114,7 +110,7 @@ export function DatePicker({ id, value, min, onChange }: DatePickerProps) {
                     setOpen(false)
                   }}
                 >
-                  {date.getDate()}
+                  {date.getUTCDate()}
                 </button>
               )
             })}

@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 
@@ -10,6 +11,7 @@ const RoomBondContext = createContext<RoomBondContextValue | null>(null)
 
 export function RoomBondProvider({ children }: { children: React.ReactNode }) {
   const supabase = useMemo(() => createClient(), [])
+  const pathname = usePathname()
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -17,6 +19,7 @@ export function RoomBondProvider({ children }: { children: React.ReactNode }) {
     const { data } = await supabase.auth.getUser()
     setUser(data.user)
     if (data.user) {
+      await supabase.rpc('complete_expired_room_bookings')
       const { data: record } = await supabase.from('profiles').select('id,full_name,email,student_id,role,trust_score').eq('id', data.user.id).maybeSingle()
       setProfile(record as Profile | null)
     } else setProfile(null)
@@ -27,6 +30,7 @@ export function RoomBondProvider({ children }: { children: React.ReactNode }) {
       if (!active) return
       setUser(data.user)
       if (data.user) {
+        await supabase.rpc('complete_expired_room_bookings')
         const { data: record } = await supabase.from('profiles').select('id,full_name,email,student_id,role,trust_score').eq('id', data.user.id).maybeSingle()
         if (active) setProfile(record as Profile | null)
       }
@@ -46,6 +50,10 @@ export function RoomBondProvider({ children }: { children: React.ReactNode }) {
     })
     return () => { active = false; auth.subscription.unsubscribe() }
   }, [supabase])
+  useEffect(() => {
+    if (user) void supabase.rpc('complete_expired_room_bookings')
+  }, [pathname, supabase, user])
+
   return <RoomBondContext.Provider value={{ supabase, user, profile, loading, refreshProfile }}>{children}</RoomBondContext.Provider>
 }
 

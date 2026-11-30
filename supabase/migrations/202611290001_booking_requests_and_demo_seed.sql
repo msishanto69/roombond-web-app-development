@@ -1,9 +1,7 @@
 begin;
 
 alter table public.bookings
-  alter column status set default 'requested',
-  alter column qr_code drop default,
-  alter column qr_code drop not null;
+  alter column status set default 'requested';
 
 alter table public.bookings drop constraint if exists bookings_no_overlap;
 alter table public.bookings drop constraint if exists bookings_status_check;
@@ -16,10 +14,6 @@ alter table public.bookings
     room_id with =,
     tsrange((booking_date + start_time), (booking_date + end_time), '[)') with &&
   ) where (status in ('requested', 'confirmed', 'checked-in'));
-
-update public.bookings
-set qr_code = null
-where status not in ('confirmed', 'checked-in', 'completed');
 
 create or replace function public.enforce_room_booking()
 returns trigger
@@ -64,18 +58,7 @@ begin
     end if;
 
     new.status := 'requested';
-    new.qr_code := null;
     new.created_at := now();
-  else
-    if new.status = 'confirmed' then
-      if old.status is distinct from 'confirmed' or new.qr_code is null then
-        new.qr_code := encode(extensions.gen_random_bytes(24), 'hex');
-      end if;
-    elsif new.status in ('checked-in', 'completed') then
-      new.qr_code := coalesce(new.qr_code, old.qr_code);
-    else
-      new.qr_code := null;
-    end if;
   end if;
 
   return new;

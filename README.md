@@ -1,6 +1,6 @@
 # RoomBond
 
-RoomBond is a campus room reservation app. Students submit booking requests; room administrators approve or reject them. Requested time slots are held against conflicts, and a check-in QR code is issued only after approval.
+RoomBond is a campus room reservation app. Students submit booking requests; room administrators approve or reject them. Requested time slots are held against conflicts, and approved bookings can be checked in directly in RoomBond.
 
 ## Demo accounts
 
