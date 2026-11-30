@@ -15,6 +15,7 @@ Students can open **Change Password** from the top navigation to set a new passw
 | Admin | `admin9` | `admin@roombond.test` | `171479` | RoomBond Admin |
 | Student | `252479038` | `252479038@roombond.test` | `shanto` | Md. Saiful Islam Shanto |
 | Student | `2521710038` | `2521710038@roombond.test` | `diba123` | Diba Rani Deb Arpa |
+| Legacy student | `RB-DEMO-001` | `student@roombond.test` | `Student123!` | RoomBond Student |
 
 These credentials are shared test accounts for this environment only. Do not use them for real or sensitive data.
 

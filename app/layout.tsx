@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import './account-ui.css'
+import './login-demo.css'
 import { RoomBondProvider } from '@/components/room-bond-provider'
 import { RoomBondShell } from '@/components/room-bond-shell'
 
