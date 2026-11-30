@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 
-type Profile = { id: string; full_name: string; email: string; student_id: string | null; role: 'student' | 'admin'; trust_score: number }
+type Profile = { id: string; full_name: string; student_id: string | null; role: 'student' | 'admin'; trust_score: number }
 type RoomBondContextValue = { supabase: ReturnType<typeof createClient>; user: User | null; profile: Profile | null; loading: boolean; refreshProfile: () => Promise<void> }
 const RoomBondContext = createContext<RoomBondContextValue | null>(null)
 
@@ -35,7 +35,7 @@ export function RoomBondProvider({ children }: { children: React.ReactNode }) {
     setUser(currentUser)
     await supabase.rpc('complete_expired_room_bookings')
     const { data: record } = await supabase.from('profiles')
-      .select('id,full_name,email,student_id,role,trust_score')
+      .select('id,full_name,student_id,role,trust_score')
       .eq('id', currentUser.id)
       .maybeSingle()
     setProfile(record as Profile | null)

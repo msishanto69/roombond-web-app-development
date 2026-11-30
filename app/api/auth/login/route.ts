@@ -16,26 +16,23 @@ export async function POST(request: NextRequest) {
     identifier = typeof body.identifier === 'string' ? body.identifier.trim() : ''
     password = typeof body.password === 'string' ? body.password : ''
   } catch {
-    return NextResponse.json({ error: 'Enter your Student ID or email and password.' }, { status: 400 })
+    return NextResponse.json({ error: 'Enter your Student ID / Username and password.' }, { status: 400 })
   }
 
-  if (!identifier || !password || identifier.length > 254 || password.length > 128) {
-    return NextResponse.json({ error: 'Enter your Student ID or email and password.' }, { status: 400 })
+  if (!/^[A-Za-z0-9_-]{3,32}$/.test(identifier) || !password || password.length > 128) {
+    return NextResponse.json({ error: 'Enter your Student ID / Username and password.' }, { status: 400 })
   }
 
   const admin = createSupabaseClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
-  const isEmail = identifier.includes('@')
-  const lookupField = isEmail ? 'email' : 'student_id'
-  const lookupValue = isEmail ? identifier.toLowerCase() : identifier
   const { data: profile, error: profileError } = await admin.from('profiles')
     .select('email,provisioned_by_admin')
-    .eq(lookupField, lookupValue)
+    .eq('student_id', identifier)
     .maybeSingle()
 
   if (profileError || !profile?.email || !profile.provisioned_by_admin) {
-    return NextResponse.json({ error: 'Student ID/email or password is incorrect.' }, { status: 401 })
+    return NextResponse.json({ error: 'Student ID / Username or password is incorrect.' }, { status: 401 })
   }
 
   const email = profile.email
@@ -51,7 +48,7 @@ export async function POST(request: NextRequest) {
 
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error || !data.user) {
-    return NextResponse.json({ error: 'Student ID/email or password is incorrect.' }, { status: 401 })
+    return NextResponse.json({ error: 'Student ID / Username or password is incorrect.' }, { status: 401 })
   }
 
   return NextResponse.json({ success: true })
