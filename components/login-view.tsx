@@ -1,7 +1,5 @@
 'use client'
 
-'use client'
-
 import { FormEvent, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Check, ShieldCheck } from 'lucide-react'
@@ -69,8 +67,13 @@ export function LoginView() {
         </form>
       </>}
       <div className="demo-box">
-        <div className="demo-box-head"><span className="demo-spark">ID</span><span><b>Admin-provisioned access</b><small>RoomBond accounts are created by an administrator.</small></span></div>
-        <div className="demo-footnote">Contact your administrator to receive your Student ID or email and password.</div>
+        <div className="demo-box-head"><span className="demo-spark">ID</span><span><b>Demo accounts</b><small>Use these admin-provisioned credentials to sign in.</small></span></div>
+        <ul className="demo-account-list">
+          <li className="demo-account-row"><span className="demo-account-details"><b>Admin</b><span>Username: <code>admin9</code></span></span><span className="demo-account-password"><span>Password</span><code>171479</code></span></li>
+          <li className="demo-account-row"><span className="demo-account-details"><b>Student · Md. Saiful Islam Shanto</b><span>Student ID: <code>252479038</code></span></span><span className="demo-account-password"><span>Password</span><code>shanto</code></span></li>
+          <li className="demo-account-row"><span className="demo-account-details"><b>Student · Diba Rani Deb Arpa</b><span>Student ID: <code>2521710038</code></span></span><span className="demo-account-password"><span>Password</span><code>diba123</code></span></li>
+        </ul>
+        <div className="demo-footnote">Admin-created demo access is shown here whenever you visit this page.</div>
       </div>
       <p className="login-legal">By signing in, you agree to the university room booking policy.<br/><Link href="/">← Back to Home</Link></p>
     </section>
