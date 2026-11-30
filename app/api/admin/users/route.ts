@@ -173,3 +173,59 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ user: { id: created.user.id, student_id: studentId, full_name: fullName, email, role } }, { status: 201 })
 }
+
+export async function PATCH(request: NextRequest) {
+  const admin = await getAdminClient()
+  if (!admin) return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 })
+
+  const sessionClient = await createClient()
+  const { data: { user: actor } } = await sessionClient.auth.getUser()
+  if (!actor) return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 })
+
+  let input: { userId?: unknown; password?: unknown }
+  try {
+    input = await request.json()
+  } catch {
+    return NextResponse.json({ error: 'Select a user and enter a new password.' }, { status: 400 })
+  }
+
+  const targetId = typeof input.userId === 'string' ? input.userId : ''
+  const password = typeof input.password === 'string' ? input.password : ''
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) {
+    return NextResponse.json({ error: 'Select a valid user.' }, { status: 400 })
+  }
+  if (password.length < 6 || password.length > 128) {
+    return NextResponse.json({ error: 'Password must be between 6 and 128 characters.' }, { status: 400 })
+  }
+  if (targetId === actor.id) {
+    return NextResponse.json({ error: 'Use Change Password to update your own password.' }, { status: 409 })
+  }
+
+  const { data: target, error: targetError } = await admin.from('profiles')
+    .select('id,full_name,email,student_id,role')
+    .eq('id', targetId)
+    .maybeSingle()
+  if (targetError) return NextResponse.json({ error: 'Could not verify the selected user.' }, { status: 500 })
+  if (!target) return NextResponse.json({ error: 'This user no longer exists.' }, { status: 404 })
+
+  const { data: audit, error: auditError } = await admin.from('audit_logs').insert({
+    user_id: actor.id,
+    action: 'user-password-reset',
+    details: {
+      target_user_id: target.id,
+      target_full_name: target.full_name,
+      target_email: target.email,
+      target_student_id: target.student_id,
+      target_role: target.role,
+    },
+  }).select('id').single()
+  if (auditError || !audit) return NextResponse.json({ error: 'Could not record this action in the audit log.' }, { status: 500 })
+
+  const { error: resetError } = await admin.auth.admin.updateUserById(targetId, { password })
+  if (resetError) {
+    await admin.from('audit_logs').delete().eq('id', audit.id)
+    return NextResponse.json({ error: 'Could not update this password.' }, { status: 500 })
+  }
+
+  return NextResponse.json({ success: true })
+}
