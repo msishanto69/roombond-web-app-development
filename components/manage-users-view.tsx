@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import useSWR from 'swr'
-import { AlertTriangle, Plus, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
+import { AlertTriangle, KeyRound, Plus, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
 
 type ManagedUser = { id: string; student_id: string | null; full_name: string; email: string; role: 'student' | 'admin' }
 const fetcher = async (url: string) => {
@@ -84,7 +84,107 @@ function DeleteUserDialog({ user, busy, error, onCancel, onConfirm }: DeleteUser
   )
 }
 
-export function ManageUsersView({ currentUserId, onUserDeleted }: { currentUserId: string; onUserDeleted?: () => Promise<void> }) {
+type ResetPasswordDialogProps = {
+  user: ManagedUser | null
+  busy: boolean
+  error: string
+  onCancel: () => void
+  onConfirm: (password: string) => void
+}
+
+function ResetPasswordDialog({ user, busy, error, onCancel, onConfirm }: ResetPasswordDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const passwordInputRef = useRef<HTMLInputElement>(null)
+  const [newPassword, setNewPassword] = useState('')
+
+  useEffect(() => {
+    if (!user) return
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setNewPassword('')
+    passwordInputRef.current?.focus()
+
+    return () => {
+      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+    }
+  }, [user])
+
+  if (!user) return null
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape' && !busy) {
+      event.preventDefault()
+      onCancel()
+      return
+    }
+
+    if (event.key !== 'Tab') return
+
+    const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled)') ?? [])
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last?.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first?.focus()
+    }
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onConfirm(newPassword)
+  }
+
+  return (
+    <div className="booking-cancel-backdrop">
+      <div
+        ref={dialogRef}
+        className="booking-cancel-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reset-password-title"
+        aria-describedby="reset-password-description"
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+      >
+        <span className="password-reset-icon" aria-hidden="true"><KeyRound size={19} /></span>
+        <h2 id="reset-password-title">Reset password</h2>
+        <p id="reset-password-description">Set a new password for {user.full_name} ({user.student_id || user.email}).</p>
+        <form
+          className="password-reset-form"
+          onSubmit={handleSubmit}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault()
+          }}
+        >
+          <label className="password-reset-field">New password
+            <input
+              ref={passwordInputRef}
+              type="password"
+              value={newPassword}
+              onChange={event => setNewPassword(event.target.value)}
+              autoComplete="new-password"
+              minLength={6}
+              maxLength={128}
+              required
+              disabled={busy}
+            />
+          </label>
+          {error && <p className="password-reset-error" role="alert">{error}</p>}
+          <div className="booking-cancel-actions">
+            <button className="booking-cancel-keep" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+            <button className="password-reset-confirm" type="submit" disabled={busy || newPassword.length < 6}>{busy ? 'Updating…' : 'Confirm'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+export function ManageUsersView({ currentUserId, isAdmin, onUserDeleted }: { currentUserId: string; isAdmin: boolean; onUserDeleted?: () => Promise<void> }) {
   const { data: users, error, isLoading, mutate } = useSWR<ManagedUser[]>('/api/admin/users', fetcher)
   const [studentId, setStudentId] = useState('')
   const [fullName, setFullName] = useState('')
@@ -96,6 +196,10 @@ export function ManageUsersView({ currentUserId, onUserDeleted }: { currentUserI
   const [deleteError, setDeleteError] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null)
+  const [resettingId, setResettingId] = useState<string | null>(null)
+  const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null)
+  const [resetError, setResetError] = useState('')
+  const [resetMessage, setResetMessage] = useState('')
 
   const requestDelete = (account: ManagedUser) => {
     setDeleteError('')
@@ -129,6 +233,40 @@ export function ManageUsersView({ currentUserId, onUserDeleted }: { currentUserI
     }
   }
 
+  const requestReset = (account: ManagedUser) => {
+    setResetError('')
+    setResetMessage('')
+    setResetTarget(account)
+  }
+
+  const confirmReset = async (newPassword: string) => {
+    if (!resetTarget) return
+
+    const account = resetTarget
+    setResettingId(account.id)
+    setResetError('')
+    try {
+      const response = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: account.id, password: newPassword }),
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        setResetError(result.error || 'Could not update this password.')
+        return
+      }
+      setResetTarget(null)
+      setResetMessage('Password updated successfully')
+      await mutate()
+      await onUserDeleted?.()
+    } catch {
+      setResetError('Could not update this password. Please try again.')
+    } finally {
+      setResettingId(null)
+    }
+  }
+
   const addUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSaving(true)
@@ -157,13 +295,19 @@ export function ManageUsersView({ currentUserId, onUserDeleted }: { currentUserI
     <section className="content-card managed-users-card">
       <div className="card-heading"><div><span className="eyebrow">ROOMBOND ACCOUNTS</span><h3>Manage users</h3></div><span className="add-room-icon"><Users/></span></div>
       {deleteError && <p className="user-delete-error" role="alert">{deleteError}</p>}
+      {resetMessage && <p className="reset-password-success" role="status">{resetMessage}</p>}
       {isLoading ? <div className="loading-card">Loading users…</div> : error ? <p className="form-error" role="alert">{error.message}</p> : users?.length ? <div className="managed-user-list">{users.map(account => <div className="managed-user-row" key={account.id}>
-        <span className="admin-room-icon">{account.role === 'admin' ? <ShieldCheck/> : <UserRound/>}</span>
+        <span className="admin-room-icon managed-user-avatar">{account.role === 'admin' ? <ShieldCheck/> : <UserRound/>}</span>
         <span className="managed-user-info"><b>{account.student_id || account.email}</b><small>{account.full_name}</small></span>
         <span className={`role-chip ${account.role}`}>{account.role === 'admin' ? 'Admin' : 'Student'}</span>
-        <button className="delete-user-button" type="button" onClick={() => requestDelete(account)} disabled={deletingId === account.id || account.id === currentUserId} aria-label={`Delete ${account.full_name}`} title={account.id === currentUserId ? 'You cannot delete your own admin account.' : 'Delete user'}>
-          <Trash2 aria-hidden="true"/>{deletingId === account.id ? 'Deleting…' : 'Delete'}
-        </button>
+        <div className="managed-user-actions">
+          {isAdmin && <button className="reset-password-button" type="button" onClick={() => requestReset(account)} disabled={resettingId === account.id || account.id === currentUserId} aria-label={`Reset password for ${account.full_name}`} title={account.id === currentUserId ? 'Change your own password through Change Password.' : 'Reset this user’s password.'}>
+            <KeyRound aria-hidden="true"/>{resettingId === account.id ? 'Updating…' : 'Reset password'}
+          </button>}
+          <button className="delete-user-button" type="button" onClick={() => requestDelete(account)} disabled={deletingId === account.id || account.id === currentUserId} aria-label={`Delete ${account.full_name}`} title={account.id === currentUserId ? 'You cannot delete your own admin account.' : 'Delete user'}>
+            <Trash2 aria-hidden="true"/>{deletingId === account.id ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
       </div>)}</div> : <p className="table-empty">No users found.</p>}
     </section>
 
@@ -180,6 +324,16 @@ export function ManageUsersView({ currentUserId, onUserDeleted }: { currentUserI
       </form>
       <p className="admin-note"><ShieldCheck size={13}/> New accounts are active immediately. Student IDs cannot be changed by students.</p>
     </section>
+    <ResetPasswordDialog
+      user={resetTarget}
+      busy={resettingId === resetTarget?.id}
+      error={resetError}
+      onCancel={() => {
+        setResetError('')
+        setResetTarget(null)
+      }}
+      onConfirm={confirmReset}
+    />
     <DeleteUserDialog
       user={deleteTarget}
       busy={deletingId === deleteTarget?.id}
