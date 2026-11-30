@@ -5,6 +5,13 @@ import { createClient } from '@/lib/supabase/server'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY!
 const adminClient = () => createSupabaseClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
+const isDuplicateStudentIdError = (error: { code?: string; message?: string } | null | undefined) => {
+  const code = error?.code?.toLowerCase()
+  const message = error?.message || ''
+  return ['email_exists', 'user_already_exists', '23505', 'unique_violation'].includes(code || '')
+    || /already\s+(?:been\s+)?(?:registered|exists|in use)|duplicate(?: key)?|unique constraint/i.test(message)
+}
+const duplicateStudentIdMessage = 'This Student ID already exists. Search Manage Users for it instead of creating a new one.'
 
 async function getAdminClient() {
   const sessionClient = await createClient()
@@ -124,6 +131,13 @@ export async function POST(request: NextRequest) {
   }
 
   const email = `${studentId.toLowerCase()}@roombond.test`
+  const { data: existingProfile, error: lookupError } = await admin.from('profiles')
+    .select('id')
+    .eq('student_id', studentId)
+    .maybeSingle()
+  if (lookupError) return NextResponse.json({ error: 'Could not verify the Student ID.' }, { status: 500 })
+  if (existingProfile) return NextResponse.json({ error: duplicateStudentIdMessage }, { status: 409 })
+
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
@@ -133,12 +147,9 @@ export async function POST(request: NextRequest) {
   })
 
   if (createError || !created.user) {
-    const duplicateStudentId = createError?.code === 'email_exists'
-      || createError?.code === '23505'
-      || /already registered|already exists|duplicate key|unique constraint/i.test(createError?.message || '')
     return NextResponse.json({
-      error: duplicateStudentId
-        ? 'This Student ID already exists. Search Manage Users for it instead of creating a new one.'
+      error: isDuplicateStudentIdError(createError)
+        ? duplicateStudentIdMessage
         : 'Could not create the user. Check that the Student ID is unique.',
     }, { status: 409 })
   }
@@ -154,6 +165,9 @@ export async function POST(request: NextRequest) {
 
   if (profileError) {
     await admin.auth.admin.deleteUser(created.user.id)
+    if (isDuplicateStudentIdError(profileError)) {
+      return NextResponse.json({ error: duplicateStudentIdMessage }, { status: 409 })
+    }
     return NextResponse.json({ error: 'Could not save the user profile.' }, { status: 500 })
   }
 
