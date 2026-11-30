@@ -2,57 +2,25 @@
 
 import { FormEvent, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, LockKeyhole, Mail, ShieldCheck } from 'lucide-react'
 import { useRoomBond } from '@/components/room-bond-provider'
 
-type LoginRole = 'student' | 'admin'
 type LoginMode = 'password' | 'otp'
-
-const demoAccounts = [
-  { role: 'admin' as const, label: 'Admin', email: 'admin@roombond.test', password: 'Admin123!' },
-  { role: 'student' as const, label: 'Student', email: 'student@roombond.test', password: 'Student123!' },
-  { role: 'student' as const, label: 'Student 2', email: 'student2@roombond.test', password: 'Student123!' },
-]
 
 export function LoginView() {
   const { supabase, user, profile } = useRoomBond()
-  const router = useRouter()
-  const [role, setRole] = useState<LoginRole>('student')
   const [mode, setMode] = useState<LoginMode>('password')
-  const [email, setEmail] = useState(demoAccounts.find(account => account.role === 'student')?.email ?? '')
-  const [password, setPassword] = useState(demoAccounts.find(account => account.role === 'student')?.password ?? '')
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  const chooseRole = (nextRole: LoginRole) => {
-    const account = demoAccounts.find(item => item.role === nextRole)
-    setRole(nextRole)
-    setEmail(account?.email ?? '')
-    setPassword(account?.password ?? '')
-    setCode('')
-    setSent(false)
-    setError('')
-    setMessage('')
-  }
-
-  const useDemoAccount = (account: (typeof demoAccounts)[number]) => {
-    setRole(account.role)
-    setMode('password')
-    setEmail(account.email)
-    setPassword(account.password)
-    setSent(false)
-    setError('')
-    setMessage('Demo account details have been filled in.')
-  }
-
   const continueToWorkspace = async (userId: string) => {
     const { data: signedInProfile } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
-    router.push(signedInProfile?.role === 'admin' ? '/admin' : '/')
-    router.refresh()
+    window.location.assign(signedInProfile?.role === 'admin' ? '/admin' : '/')
   }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -62,24 +30,26 @@ export function LoginView() {
     setError('')
 
     if (mode === 'password') {
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({ email, password })
-      if (authError) {
-        const lowerMessage = authError.message.toLowerCase()
-        setError(lowerMessage.includes('invalid login credentials')
-          ? 'Email or password is incorrect.'
-          : lowerMessage.includes('email not confirmed')
-            ? 'Confirm your email or use an email verification code.'
-            : 'Sign-in failed. Please try again shortly.')
-      } else if (authData.user) {
-        await continueToWorkspace(authData.user.id)
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, password }),
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        setError(result.error || 'Student ID/email or password is incorrect.')
+      } else {
+        const { data: { user: signedInUser } } = await supabase.auth.getUser()
+        if (signedInUser) await continueToWorkspace(signedInUser.id)
+        else setError('Sign-in could not be completed. Please try again.')
       }
     } else if (!sent) {
       const { error: authError } = await supabase.auth.signInWithOtp({
-        email,
+        email: identifier,
         options: {
           shouldCreateUser: true,
           emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${location.origin}/auth/callback`,
-          data: { full_name: email.split('@')[0] },
+          data: { full_name: identifier.split('@')[0] },
         },
       })
       if (authError) {
@@ -89,12 +59,9 @@ export function LoginView() {
         setMessage('A 6-digit verification code has been sent to your email.')
       }
     } else {
-      const { data: authData, error: authError } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
-      if (authError) {
-        setError('The code is incorrect or has expired. Request a new code and try again.')
-      } else if (authData.user) {
-        await continueToWorkspace(authData.user.id)
-      }
+      const { data: authData, error: authError } = await supabase.auth.verifyOtp({ email: identifier, token: code, type: 'email' })
+      if (authError) setError('The code is incorrect or has expired. Request a new code and try again.')
+      else if (authData.user) await continueToWorkspace(authData.user.id)
     }
 
     setPending(false)
@@ -113,18 +80,14 @@ export function LoginView() {
     <section className="login-card" aria-labelledby="login-form-title">
       <span className="eyebrow">STUDENT & ADMIN ACCESS</span>
       <h2 id="login-form-title">Sign in to RoomBond</h2>
-      <p className="login-card-sub">Choose your role and sign in with a password or one-time code.</p>
+      <p className="login-card-sub">Use your Student ID or email address and password.</p>
       {user ? <div className="already-signed"><Check/>You’re already signed in as {profile?.full_name || user.email}. <Link href={profile?.role === 'admin' ? '/admin' : '/'} className="text-link">Open app <ArrowRight size={14}/></Link></div> : <>
-        <div className="login-role-tabs" role="group" aria-label="Choose a login role">
-          <button type="button" aria-pressed={role === 'student'} className={role === 'student' ? 'login-role-tab active' : 'login-role-tab'} onClick={() => chooseRole('student')}>Student Login</button>
-          <button type="button" aria-pressed={role === 'admin'} className={role === 'admin' ? 'login-role-tab active' : 'login-role-tab'} onClick={() => chooseRole('admin')}>Admin Login</button>
-        </div>
         <div className="login-methods" aria-label="Sign-in method">
           <button type="button" className={mode === 'password' ? 'login-method active' : 'login-method'} onClick={() => { setMode('password'); setSent(false); setError('') }}><LockKeyhole size={15}/> Password</button>
           <button type="button" className={mode === 'otp' ? 'login-method active' : 'login-method'} onClick={() => { setMode('otp'); setSent(false); setError('') }}><Mail size={15}/> Email OTP</button>
         </div>
         <form onSubmit={submit} className="login-form">
-          <label>University email<input type="email" autoComplete="email" placeholder="Enter your email" value={email} onChange={event => setEmail(event.target.value)} required/></label>
+          <label>{mode === 'password' ? 'Student ID or email' : 'Email address'}<input type={mode === 'password' ? 'text' : 'email'} autoComplete="username" placeholder={mode === 'password' ? 'Enter Student ID or email' : 'Enter your email'} value={identifier} onChange={event => setIdentifier(event.target.value)} required/></label>
           {mode === 'password' ? <label>Password<input type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} required/></label> : sent ? <label>6-digit code sent to your email<input inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="123456" value={code} onChange={event => setCode(event.target.value)} required/></label> : null}
           {error && <p className="form-error" role="alert">{error}</p>}
           {message && <p className="form-success" role="status">{message}</p>}
@@ -132,16 +95,7 @@ export function LoginView() {
           {mode === 'otp' && sent && <button type="button" className="resend-link" onClick={() => { setSent(false); setCode(''); setError('') }}>Resend code</button>}
         </form>
       </>}
-      <div className="demo-box">
-        <div className="demo-box-head"><span className="demo-spark">03</span><span><b>Demo accounts</b><small>Choose a demo account to get started quickly</small></span></div>
-        <div className="demo-account-list">
-          {demoAccounts.map(account => <div className="demo-account" key={account.email}>
-            <span>{account.label}</span><code>{account.email}</code><code>{account.password}</code>
-            <button type="button" className="demo-use-button" onClick={() => useDemoAccount(account)} aria-label={`${account.label} demo account Use account`}>Use account</button>
-          </div>)}
-        </div>
-        <div className="demo-footnote">Demo accounts are for this test environment only. Use email OTP to sign in to your own account.</div>
-      </div>
+      <div className="demo-box"><div className="demo-box-head"><span className="demo-spark">ID</span><span><b>RoomBond account</b><small>Use the Student ID and password given to you by an administrator.</small></span></div><div className="demo-footnote">Students can change their password after signing in. Student IDs are fixed.</div></div>
       <p className="login-legal">By signing in, you agree to the university room booking policy.<br/><Link href="/">← Back to Home</Link></p>
     </section>
   </div>
