@@ -6,7 +6,7 @@ import { Bell, LogIn, LogOut, Menu } from 'lucide-react'
 import { useState } from 'react'
 import { useRoomBond } from '@/components/room-bond-provider'
 
-const links = [{ href: '/', label: 'Home' }, { href: '/rooms', label: 'Rooms' }, { href: '/my-bookings', label: 'My Bookings' }, { href: '/monthly', label: 'Monthly Report' }]
+const links = [{ href: '/', label: 'Home' }, { href: '/rooms', label: 'Rooms' }, { href: '/my-bookings', label: 'My Bookings' }, { href: '/monthly', label: 'Monthly Report' }, { href: '/account', label: 'Change Password' }]
 
 export function RoomBondShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
