@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import useSWR from 'swr'
 import { AlertTriangle, KeyRound, Plus, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
+import { PasswordInput } from '@/components/password-input'
 
 type ManagedUser = { id: string; student_id: string | null; full_name: string; email: string; role: 'student' | 'admin' }
 const fetcher = async (url: string) => {
@@ -160,10 +161,11 @@ function ResetPasswordDialog({ user, busy, error, onCancel, onConfirm }: ResetPa
             if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault()
           }}
         >
-          <label className="password-reset-field">New password
-            <input
+          <div className="password-reset-field">
+            <label htmlFor="reset-password-input">New password</label>
+            <PasswordInput
+              id="reset-password-input"
               ref={passwordInputRef}
-              type="password"
               value={newPassword}
               onChange={event => setNewPassword(event.target.value)}
               autoComplete="new-password"
@@ -172,7 +174,7 @@ function ResetPasswordDialog({ user, busy, error, onCancel, onConfirm }: ResetPa
               required
               disabled={busy}
             />
-          </label>
+          </div>
           {error && <p className="password-reset-error" role="alert">{error}</p>}
           <div className="booking-cancel-actions">
             <button className="booking-cancel-keep" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
@@ -316,7 +318,7 @@ export function ManageUsersView({ currentUserId, isAdmin, onUserDeleted }: { cur
       <form className="admin-add-form" onSubmit={addUser}>
         <label>Student ID / username<input value={studentId} onChange={event => setStudentId(event.target.value)} autoComplete="off" placeholder="e.g. 252479038" minLength={3} maxLength={32} required/></label>
         <label>Full name<input value={fullName} onChange={event => setFullName(event.target.value)} autoComplete="name" placeholder="Enter full name" maxLength={120} required/></label>
-        <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" minLength={6} maxLength={128} placeholder="At least 6 characters" required/></label>
+        <div className="password-field"><label htmlFor="admin-add-password">Password</label><PasswordInput id="admin-add-password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" minLength={6} maxLength={128} placeholder="At least 6 characters" required/></div>
         <label>Role<select value={role} onChange={event => setRole(event.target.value as 'student' | 'admin')}><option value="student">Student</option><option value="admin">Admin</option></select></label>
         {formError && <p className="form-error" role="alert">{formError}</p>}
         {message && <p className="form-success" role="status">{message}</p>}
