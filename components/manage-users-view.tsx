@@ -1,8 +1,8 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import useSWR from 'swr'
-import { Plus, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
+import { AlertTriangle, Plus, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
 
 type ManagedUser = { id: string; student_id: string | null; full_name: string; email: string; role: 'student' | 'admin' }
 const fetcher = async (url: string) => {
@@ -12,7 +12,79 @@ const fetcher = async (url: string) => {
   return result.users as ManagedUser[]
 }
 
-export function ManageUsersView({ currentUserId }: { currentUserId: string }) {
+type DeleteUserDialogProps = {
+  user: ManagedUser | null
+  busy: boolean
+  error: string
+  onCancel: () => void
+  onConfirm: () => void
+}
+
+function DeleteUserDialog({ user, busy, error, onCancel, onConfirm }: DeleteUserDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const cancelButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!user) return
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    cancelButtonRef.current?.focus()
+
+    return () => {
+      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+    }
+  }, [user])
+
+  if (!user) return null
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape' && !busy) {
+      event.preventDefault()
+      onCancel()
+      return
+    }
+
+    if (event.key !== 'Tab') return
+
+    const buttons = Array.from(dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
+    const firstButton = buttons[0]
+    const lastButton = buttons[buttons.length - 1]
+
+    if (event.shiftKey && document.activeElement === firstButton) {
+      event.preventDefault()
+      lastButton?.focus()
+    } else if (!event.shiftKey && document.activeElement === lastButton) {
+      event.preventDefault()
+      firstButton?.focus()
+    }
+  }
+
+  return (
+    <div className="booking-cancel-backdrop">
+      <div
+        ref={dialogRef}
+        className="booking-cancel-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-user-title"
+        aria-describedby="delete-user-description"
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+      >
+        <span className="booking-cancel-icon" aria-hidden="true"><AlertTriangle size={19} /></span>
+        <h2 id="delete-user-title">Delete user?</h2>
+        <p id="delete-user-description">Are you sure you want to delete this user? This cannot be undone.</p>
+        {error && <p className="user-delete-error" role="alert">{error}</p>}
+        <div className="booking-cancel-actions">
+          <button ref={cancelButtonRef} className="booking-cancel-keep" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+          <button className="booking-cancel-confirm" type="button" onClick={onConfirm} disabled={busy}>{busy ? 'Deleting…' : 'Confirm'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function ManageUsersView({ currentUserId, onUserDeleted }: { currentUserId: string; onUserDeleted?: () => Promise<void> }) {
   const { data: users, error, isLoading, mutate } = useSWR<ManagedUser[]>('/api/admin/users', fetcher)
   const [studentId, setStudentId] = useState('')
   const [fullName, setFullName] = useState('')
@@ -23,11 +95,17 @@ export function ManageUsersView({ currentUserId }: { currentUserId: string }) {
   const [formError, setFormError] = useState('')
   const [deleteError, setDeleteError] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null)
 
-  const deleteUser = async (account: ManagedUser) => {
-    const confirmed = window.confirm('Are you sure you want to delete this user? This cannot be undone.')
-    if (!confirmed) return
+  const requestDelete = (account: ManagedUser) => {
+    setDeleteError('')
+    setDeleteTarget(account)
+  }
 
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+
+    const account = deleteTarget
     setDeletingId(account.id)
     setDeleteError('')
     try {
@@ -42,6 +120,8 @@ export function ManageUsersView({ currentUserId }: { currentUserId: string }) {
         return
       }
       await mutate(current => current?.filter(user => user.id !== account.id), { revalidate: false })
+      setDeleteTarget(null)
+      await onUserDeleted?.()
     } catch {
       setDeleteError('Could not delete this user. Please try again.')
     } finally {
@@ -81,7 +161,7 @@ export function ManageUsersView({ currentUserId }: { currentUserId: string }) {
         <span className="admin-room-icon">{account.role === 'admin' ? <ShieldCheck/> : <UserRound/>}</span>
         <span className="managed-user-info"><b>{account.student_id || account.email}</b><small>{account.full_name}</small></span>
         <span className={`role-chip ${account.role}`}>{account.role === 'admin' ? 'Admin' : 'Student'}</span>
-        <button className="delete-user-button" type="button" onClick={() => deleteUser(account)} disabled={deletingId === account.id || account.id === currentUserId} aria-label={`Delete ${account.full_name}`} title={account.id === currentUserId ? 'You cannot delete your own admin account.' : 'Delete user'}>
+        <button className="delete-user-button" type="button" onClick={() => requestDelete(account)} disabled={deletingId === account.id || account.id === currentUserId} aria-label={`Delete ${account.full_name}`} title={account.id === currentUserId ? 'You cannot delete your own admin account.' : 'Delete user'}>
           <Trash2 aria-hidden="true"/>{deletingId === account.id ? 'Deleting…' : 'Delete'}
         </button>
       </div>)}</div> : <p className="table-empty">No users found.</p>}
@@ -100,5 +180,15 @@ export function ManageUsersView({ currentUserId }: { currentUserId: string }) {
       </form>
       <p className="admin-note"><ShieldCheck size={13}/> New accounts are active immediately. Student IDs cannot be changed by students.</p>
     </section>
+    <DeleteUserDialog
+      user={deleteTarget}
+      busy={deletingId === deleteTarget?.id}
+      error={deleteError}
+      onCancel={() => {
+        setDeleteError('')
+        setDeleteTarget(null)
+      }}
+      onConfirm={confirmDelete}
+    />
   </div>
 }
