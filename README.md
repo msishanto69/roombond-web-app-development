@@ -20,4 +20,4 @@ These credentials are shared test accounts for this environment only. Do not use
 
 ## Demo data
 
-The connected Supabase project is seeded with 10 rooms and 15 bookings, including pending requests for the administrator approval flow. The `supabase/migrations/202611290001_booking_requests_and_demo_seed.sql` migration contains the database rules and repeatable seed data.
+The connected Supabase project is seeded with 10 rooms and 15 bookings, including pending requests for the administrator approval flow. The `supabase/migrations/202611290001_booking_requests_and_demo_seed.sql` migration contains booking rules and repeatable seed data. The `supabase/migrations/202611300002_prevent_profile_student_id_changes.sql` migration prevents students from changing their own Student IDs.
