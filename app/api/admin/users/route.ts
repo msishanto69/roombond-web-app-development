@@ -10,9 +10,15 @@ async function getAdminClient() {
   const sessionClient = await createClient()
   const { data: { user } } = await sessionClient.auth.getUser()
   if (!user) return null
+  const { data: authorized, error: authorizationError } = await sessionClient.rpc('is_roombond_authorized_password_session')
+  if (authorizationError || authorized !== true) return null
+
   const admin = adminClient()
-  const { data: profile } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  return profile?.role === 'admin' ? admin : null
+  const { data: profile } = await admin.from('profiles')
+    .select('role,provisioned_by_admin')
+    .eq('id', user.id)
+    .maybeSingle()
+  return profile?.role === 'admin' && profile.provisioned_by_admin ? admin : null
 }
 
 export async function GET() {
@@ -51,6 +57,7 @@ export async function POST(request: NextRequest) {
     email,
     password,
     email_confirm: true,
+    app_metadata: { roombond_admin_created: true },
     user_metadata: { full_name: fullName, student_id: studentId },
   })
 
@@ -64,6 +71,7 @@ export async function POST(request: NextRequest) {
     full_name: fullName,
     email,
     role,
+    provisioned_by_admin: true,
   }, { onConflict: 'id' })
 
   if (profileError) {

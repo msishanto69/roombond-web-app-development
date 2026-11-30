@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
@@ -15,41 +15,61 @@ export function RoomBondProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
-  const refreshProfile = async () => {
-    const { data } = await supabase.auth.getUser()
-    setUser(data.user)
-    if (data.user) {
-      await supabase.rpc('complete_expired_room_bookings')
-      const { data: record } = await supabase.from('profiles').select('id,full_name,email,student_id,role,trust_score').eq('id', data.user.id).maybeSingle()
-      setProfile(record as Profile | null)
-    } else setProfile(null)
-  }
+
+  const refreshProfile = useCallback(async () => {
+    const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser()
+    if (userError || !currentUser) {
+      setUser(null)
+      setProfile(null)
+      return
+    }
+
+    const { data: authorized, error: authorizationError } = await supabase.rpc('is_roombond_authorized_password_session')
+    if (authorizationError || authorized !== true) {
+      await supabase.auth.signOut()
+      setUser(null)
+      setProfile(null)
+      return
+    }
+
+    setUser(currentUser)
+    await supabase.rpc('complete_expired_room_bookings')
+    const { data: record } = await supabase.from('profiles')
+      .select('id,full_name,email,student_id,role,trust_score')
+      .eq('id', currentUser.id)
+      .maybeSingle()
+    setProfile(record as Profile | null)
+  }, [supabase])
+
   useEffect(() => {
     let active = true
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!active) return
-      setUser(data.user)
-      if (data.user) {
-        await supabase.rpc('complete_expired_room_bookings')
-        const { data: record } = await supabase.from('profiles').select('id,full_name,email,student_id,role,trust_score').eq('id', data.user.id).maybeSingle()
-        if (active) setProfile(record as Profile | null)
-      }
+    void refreshProfile().finally(() => {
       if (active) setLoading(false)
     })
+
     const { data: auth } = supabase.auth.onAuthStateChange((_event, session) => {
       setLoading(true)
-      setUser(session?.user ?? null)
       if (!session?.user) {
+        setUser(null)
         setProfile(null)
         setLoading(false)
       } else {
         queueMicrotask(() => {
-          void refreshProfile().finally(() => setLoading(false))
+          if (active) {
+            void refreshProfile().finally(() => {
+              if (active) setLoading(false)
+            })
+          }
         })
       }
     })
-    return () => { active = false; auth.subscription.unsubscribe() }
-  }, [supabase])
+
+    return () => {
+      active = false
+      auth.subscription.unsubscribe()
+    }
+  }, [refreshProfile, supabase])
+
   useEffect(() => {
     if (user) void supabase.rpc('complete_expired_room_bookings')
   }, [pathname, supabase, user])

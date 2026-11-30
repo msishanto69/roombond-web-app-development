@@ -26,11 +26,19 @@ export async function POST(request: NextRequest) {
   const admin = createSupabaseClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
-  let email = identifier
-  if (!identifier.includes('@')) {
-    const { data } = await admin.from('profiles').select('email').eq('student_id', identifier).maybeSingle()
-    email = data?.email || `${identifier}@roombond.test`
+  const isEmail = identifier.includes('@')
+  const lookupField = isEmail ? 'email' : 'student_id'
+  const lookupValue = isEmail ? identifier.toLowerCase() : identifier
+  const { data: profile, error: profileError } = await admin.from('profiles')
+    .select('email,provisioned_by_admin')
+    .eq(lookupField, lookupValue)
+    .maybeSingle()
+
+  if (profileError || !profile?.email || !profile.provisioned_by_admin) {
+    return NextResponse.json({ error: 'Student ID/email or password is incorrect.' }, { status: 401 })
   }
+
+  const email = profile.email
 
   const cookieStore = await cookies()
   const supabase = createServerClient(supabaseUrl, publishableKey, {
