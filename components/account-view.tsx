@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useRoomBond } from '@/components/room-bond-provider'
 import { PageHeading } from '@/components/room-bond-shell'
+import { PasswordInput } from '@/components/password-input'
 
 export function AccountView() {
   const { user, profile, supabase, loading } = useRoomBond()
@@ -48,8 +49,8 @@ export function AccountView() {
       <div className="card-heading"><div><span className="eyebrow">PROFILE</span><h3>{profile?.full_name || 'RoomBond member'}</h3></div><span className="add-room-icon"><KeyRound/></span></div>
       <div className="account-details"><div><span>Full name</span><b>{profile?.full_name || '—'}</b></div><div><span>Student ID / username</span><b>{profile?.student_id || 'Not assigned'}</b><small>This username is fixed and cannot be changed.</small></div><div><span>Email</span><b>{profile?.email || user.email || '—'}</b></div></div>
       <form className="admin-add-form password-form" onSubmit={updatePassword}>
-        <label>New password<input type="password" autoComplete="new-password" minLength={6} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} required/></label>
-        <label>Confirm new password<input type="password" autoComplete="new-password" minLength={6} maxLength={128} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required/></label>
+        <div className="password-field"><label htmlFor="account-new-password">New password</label><PasswordInput id="account-new-password" autoComplete="new-password" minLength={6} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} required/></div>
+        <div className="password-field"><label htmlFor="account-confirm-password">Confirm new password</label><PasswordInput id="account-confirm-password" autoComplete="new-password" minLength={6} maxLength={128} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required/></div>
         {error && <p className="form-error" role="alert">{error}</p>}
         {success && <p className="form-success" role="status">{success}</p>}
         <button className="primary-button" disabled={pending}>{pending ? 'Updating…' : 'Change password'} <LockKeyhole size={14}/></button>

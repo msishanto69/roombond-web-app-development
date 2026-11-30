@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Check, ShieldCheck } from 'lucide-react'
 import { useRoomBond } from '@/components/room-bond-provider'
+import { PasswordInput } from '@/components/password-input'
 
 export function LoginView() {
   const { supabase, user, profile } = useRoomBond()
@@ -61,7 +62,7 @@ export function LoginView() {
       {user ? <div className="already-signed"><Check/>You’re already signed in as {profile?.full_name || user.email}. <Link href={profile?.role === 'admin' ? '/admin' : '/'} className="text-link">Open app <ArrowRight size={14}/></Link></div> : <>
         <form onSubmit={submit} className="login-form">
           <label htmlFor="login-identifier">Student ID or Email<input id="login-identifier" type="text" autoComplete="username" placeholder="Enter Student ID or Email" value={identifier} onChange={event => setIdentifier(event.target.value)} required/></label>
-          <label htmlFor="login-password">Password<input id="login-password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} required/></label>
+          <div className="password-field"><label htmlFor="login-password">Password</label><PasswordInput id="login-password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} required/></div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="primary-button login-submit" type="submit" disabled={pending}>{pending ? 'Please wait…' : 'Sign in securely'} <ArrowRight size={15}/></button>
         </form>
