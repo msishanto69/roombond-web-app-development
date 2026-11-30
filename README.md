@@ -4,9 +4,15 @@ RoomBond is a campus room reservation app for finding and booking university spa
 
 **Live site:** [hackstorm.shanto.bond](https://hackstorm.shanto.bond)
 
-## Demo access
+## Demo Accounts
 
-The live environment has administrator and student demo accounts. Current usernames and passwords are shared privately with authorized demo participants; they are intentionally not stored in this repository. Do not commit live credentials or use demo accounts for sensitive data.
+| Role | Username |
+| --- | --- |
+| Admin | `admin9` |
+| Student | `251053038` |
+| Student | `252897038` |
+
+Passwords are provided in the submission form.
 
 ## Demo data
 
