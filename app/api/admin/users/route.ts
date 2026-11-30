@@ -133,7 +133,14 @@ export async function POST(request: NextRequest) {
   })
 
   if (createError || !created.user) {
-    return NextResponse.json({ error: createError?.code === 'email_exists' ? 'That Student ID is already in use.' : 'Could not create the user. Check that the Student ID is unique.' }, { status: 409 })
+    const duplicateStudentId = createError?.code === 'email_exists'
+      || createError?.code === '23505'
+      || /already registered|already exists|duplicate key|unique constraint/i.test(createError?.message || '')
+    return NextResponse.json({
+      error: duplicateStudentId
+        ? 'This Student ID already exists. Search Manage Users for it instead of creating a new one.'
+        : 'Could not create the user. Check that the Student ID is unique.',
+    }, { status: 409 })
   }
 
   const { error: profileError } = await admin.from('profiles').upsert({
