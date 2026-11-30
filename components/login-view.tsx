@@ -31,7 +31,7 @@ export function LoginView() {
       })
 
       if (!response.ok) {
-        setError('Student ID/email or password is incorrect.')
+        setError('Student ID / Username or password is incorrect.')
         return
       }
 
@@ -58,10 +58,10 @@ export function LoginView() {
     <section className="login-card" aria-labelledby="login-form-title">
       <span className="eyebrow">STUDENT & ADMIN ACCESS</span>
       <h2 id="login-form-title">Sign in to RoomBond</h2>
-      <p className="login-card-sub">Use the Student ID or email and password provided by your administrator.</p>
-      {user ? <div className="already-signed"><Check/>You’re already signed in as {profile?.full_name || user.email}. <Link href={profile?.role === 'admin' ? '/admin' : '/'} className="text-link">Open app <ArrowRight size={14}/></Link></div> : <>
+      <p className="login-card-sub">Use the Student ID / Username and password provided by your administrator.</p>
+      {user ? <div className="already-signed"><Check/>You’re already signed in as {profile?.full_name || 'your account'}. <Link href={profile?.role === 'admin' ? '/admin' : '/'} className="text-link">Open app <ArrowRight size={14}/></Link></div> : <>
         <form onSubmit={submit} className="login-form">
-          <label htmlFor="login-identifier">Student ID or Email<input id="login-identifier" type="text" autoComplete="username" placeholder="Enter Student ID or Email" value={identifier} onChange={event => setIdentifier(event.target.value)} required/></label>
+          <label htmlFor="login-identifier">Student ID / Username<input id="login-identifier" type="text" autoComplete="username" placeholder="Enter Student ID or Username" value={identifier} onChange={event => setIdentifier(event.target.value)} required/></label>
           <div className="password-field"><label htmlFor="login-password">Password</label><PasswordInput id="login-password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} required/></div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="primary-button login-submit" type="submit" disabled={pending}>{pending ? 'Please wait…' : 'Sign in securely'} <ArrowRight size={15}/></button>

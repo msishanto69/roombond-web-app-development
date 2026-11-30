@@ -5,7 +5,7 @@ import useSWR from 'swr'
 import { AlertTriangle, KeyRound, Plus, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
 import { PasswordInput } from '@/components/password-input'
 
-type ManagedUser = { id: string; student_id: string | null; full_name: string; email: string; role: 'student' | 'admin' }
+type ManagedUser = { id: string; student_id: string | null; full_name: string; role: 'student' | 'admin' }
 const fetcher = async (url: string) => {
   const response = await fetch(url)
   const result = await response.json()
@@ -153,7 +153,7 @@ function ResetPasswordDialog({ user, busy, error, onCancel, onConfirm }: ResetPa
       >
         <span className="password-reset-icon" aria-hidden="true"><KeyRound size={19} /></span>
         <h2 id="reset-password-title">Reset password</h2>
-        <p id="reset-password-description">Set a new password for {user.full_name} ({user.student_id || user.email}).</p>
+        <p id="reset-password-description">Set a new password for {user.full_name} ({user.student_id || 'No Student ID assigned'}).</p>
         <form
           className="password-reset-form"
           onSubmit={handleSubmit}
@@ -300,7 +300,7 @@ export function ManageUsersView({ currentUserId, isAdmin, onUserDeleted }: { cur
       {resetMessage && <p className="reset-password-success" role="status">{resetMessage}</p>}
       {isLoading ? <div className="loading-card">Loading users…</div> : error ? <p className="form-error" role="alert">{error.message}</p> : users?.length ? <div className="managed-user-list">{users.map(account => <div className="managed-user-row" key={account.id}>
         <span className="admin-room-icon managed-user-avatar">{account.role === 'admin' ? <ShieldCheck/> : <UserRound/>}</span>
-        <span className="managed-user-info"><b>{account.student_id || account.email}</b><small>{account.full_name}</small></span>
+        <span className="managed-user-info"><b>{account.student_id || 'No Student ID assigned'}</b><small>{account.full_name}</small></span>
         <span className={`role-chip ${account.role}`}>{account.role === 'admin' ? 'Admin' : 'Student'}</span>
         <div className="managed-user-actions">
           {isAdmin && <button className="reset-password-button" type="button" onClick={() => requestReset(account)} disabled={resettingId === account.id || account.id === currentUserId} aria-label={`Reset password for ${account.full_name}`} title={account.id === currentUserId ? 'Change your own password through Change Password.' : 'Reset this user’s password.'}>

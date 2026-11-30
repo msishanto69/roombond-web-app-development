@@ -33,7 +33,7 @@ export async function GET() {
   if (!admin) return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 })
 
   const { data, error } = await admin.from('profiles')
-    .select('id,student_id,full_name,email,role')
+    .select('id,student_id,full_name,role')
     .order('role').order('student_id')
   if (error) return NextResponse.json({ error: 'Could not load users.' }, { status: 500 })
   return NextResponse.json({ users: data || [] })
@@ -63,7 +63,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   const { data: target, error: targetError } = await admin.from('profiles')
-    .select('id,full_name,email,student_id,role')
+    .select('id,full_name,student_id,role')
     .eq('id', targetId)
     .maybeSingle()
   if (targetError) return NextResponse.json({ error: 'Could not verify the selected user.' }, { status: 500 })
@@ -94,7 +94,6 @@ export async function DELETE(request: NextRequest) {
     details: {
       target_user_id: target.id,
       target_full_name: target.full_name,
-      target_email: target.email,
       target_student_id: target.student_id,
       target_role: target.role,
     },
@@ -171,7 +170,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Could not save the user profile.' }, { status: 500 })
   }
 
-  return NextResponse.json({ user: { id: created.user.id, student_id: studentId, full_name: fullName, email, role } }, { status: 201 })
+  return NextResponse.json({ user: { id: created.user.id, student_id: studentId, full_name: fullName, role } }, { status: 201 })
 }
 
 export async function PATCH(request: NextRequest) {
@@ -202,7 +201,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   const { data: target, error: targetError } = await admin.from('profiles')
-    .select('id,full_name,email,student_id,role')
+    .select('id,full_name,student_id,role')
     .eq('id', targetId)
     .maybeSingle()
   if (targetError) return NextResponse.json({ error: 'Could not verify the selected user.' }, { status: 500 })
@@ -214,7 +213,6 @@ export async function PATCH(request: NextRequest) {
     details: {
       target_user_id: target.id,
       target_full_name: target.full_name,
-      target_email: target.email,
       target_student_id: target.student_id,
       target_role: target.role,
     },
